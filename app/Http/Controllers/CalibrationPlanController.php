@@ -195,10 +195,12 @@ class CalibrationPlanController extends Controller
     }
 
     public function getCalibrationCalendar(Request $request)
-    {
-        $query = DB::table('calibration_plans')
-            ->whereNotNull('calibration_plans_date');
-        $data = $query->select(
+{
+    $today = Carbon::today();
+
+    $data = DB::table('calibration_plans')
+        ->whereNotNull('calibration_plans_date')
+        ->select(
             'calibration_plans_id',
             'calibration_lists_code',
             'calibration_lists_name',
@@ -206,18 +208,23 @@ class CalibrationPlanController extends Controller
             'calibration_plans_action'
         )->get();
 
-        $events = $data->map(function ($row) {
-            return [
-                'id'     => $row->calibration_plans_id,
-                'title'  => $row->calibration_lists_code . ' : ' . $row->calibration_lists_name,
-                'start'  => $row->calibration_plans_date,
-                'allDay' => true,
-                'extendedProps' => [
-                    'status' => $row->calibration_plans_action
-                ]
-            ];
-        });
+    $events = $data->map(function ($row) use ($today) {
+        $planDate = Carbon::parse($row->calibration_plans_date)->startOfDay();
+        $diffDays = $today->diffInDays($planDate, false);
 
-        return response()->json($events->values());
-    }
+        return [
+            'id'     => $row->calibration_plans_id,
+            'title'  => $row->calibration_lists_code . ' : ' . $row->calibration_lists_name,
+            'start'  => $row->calibration_plans_date,
+            'allDay' => true,
+            'extendedProps' => [
+                'status'    => (int) $row->calibration_plans_action,
+                'diff_days' => (int) $diffDays,
+                'date_text' => $planDate->format('d/m/Y')
+            ]
+        ];
+    });
+
+    return response()->json($events->values());
+}
 }
