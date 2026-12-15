@@ -112,7 +112,14 @@
                             {{$item->calibration_lists_name1}}
                         </td>
                         <td>{{$item->calibration_lists_code}}</td>                       
-                        <td>{{ $item->Vendor?->ap_vendor_lists_name1 ?? 'N/A' }}</td>
+                        <td>
+                            {{ $item->Vendor?->ap_vendor_lists_name1 ?? 'N/A' }}<br>
+                            @if ($item->calibration_lists_file1)
+                                <a href="{{asset($item->calibration_lists_file1)}}" target="_blank">
+                                    <i class="fas fa-file"></i>
+                                </a>
+                            @endif
+                        </td>
                         <td>{{$item->calibration_lists_model}}</td>
                         <td>
                             {{number_format($item->calibration_lists_areaofuse,2)}} (+ {{number_format($item->calibration_lists_areaofuse_add,2)}} , - {{number_format($item->calibration_lists_areaofuse_del,2)}})

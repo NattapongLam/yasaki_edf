@@ -104,19 +104,19 @@
                 <div class="col-12">
                     <div class="form-group">
                         <label for="" class="col-form-label">บันทึกผลการซ่อม</label>
-                        <textarea class="form-control" rows="3" name="repair_machinery_hds_result_note" ></textarea>
+                        <textarea class="form-control" rows="3" name="repair_machinery_hds_result_note" >{{$hd->repair_machinery_hds_result_note}}</textarea>
                     </div>
                 </div>
                 <div class="col-3">
                     <div class="form-group">
                         <label for="" class="col-form-label">วันที่ซ่อมเสร็จ</label>
-                        <input class="form-control" type="date" name="repair_machinery_hds_result_date">
+                        <input class="form-control" type="date" name="repair_machinery_hds_result_date" value="{{$hd->repair_machinery_hds_result_date}}">
                     </div>
                 </div> 
                 <div class="col-3">
                     <div class="form-group">
                         <label for="" class="col-form-label">ผู้ดำเนินการ</label>
-                        <input class="form-control" type="text" name="repair_machinery_hds_result_person">
+                        <input class="form-control" type="text" name="repair_machinery_hds_result_person" value="{{$hd->repair_machinery_hds_result_person}}">
                     </div>
                 </div>
                 <div class="col-3">
@@ -124,12 +124,22 @@
                             <label for="" class="col-form-label">แนบไฟล์</label>
                             <input type="file" class="form-control" id="inputGroupFile01"  name="repair_machinery_hds_result_file1" onchange="prevFile(this,'repair_machinery_hds_result_file1')">
                         </div>
+                        @if ($hd->repair_machinery_hds_result_file1)
+                            <a href="{{asset($hd->repair_machinery_hds_result_file1)}}" target="_blank">
+                                <i class="fas fa-file"></i>
+                            </a>
+                        @endif
                     </div>
                 <div class="col-3">
                         <div class="form-group">
                             <label for="" class="col-form-label">แนบไฟล์</label>
                             <input type="file" class="form-control" id="inputGroupFile02"  name="repair_machinery_hds_result_file2" onchange="prevFile(this,'repair_machinery_hds_result_file2')">
                         </div>
+                        @if ($hd->repair_machinery_hds_result_file2)
+                            <a href="{{asset($hd->repair_machinery_hds_result_file2)}}" target="_blank">
+                                <i class="fas fa-file"></i>
+                            </a>
+                        @endif
                 </div>          
             </div>
             <br>
