@@ -1,32 +1,92 @@
 @extends('layouts.main')
 @section('content')
-<div class="row">
-    @if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="mdi mdi-check-all me-2"></i>
-        {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    @elseif(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="mdi mdi-block-helper me-2"></i>
-        {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    @endif
-    <div class="card">
-        <div class="card-body">
-            <div class="row">
-                <div class="col-12 col-md-6"><h3 class="card-title">เปรียบเทียบผลทดลอง</h3></div>
-            </div>
-            <form method="GET" action="{{ route('report.compareformulas') }}">
-                <div class="row">
+<style>
+    .filter-card {
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 0.75rem;
+    }
+    .section-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #343a40;
+        border-left: 4px solid #4e79a7;
+        padding-left: 0.65rem;
+        margin-bottom: 1rem;
+    }
+    .metric-card {
+        border: 1px solid #e9ecef;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        height: 100%;
+    }
+    .chart-wrapper {
+        position: relative;
+        height: 220px;
+        width: 100%;
+    }
+    .chart-wrapper-lg {
+        position: relative;
+        height: 260px;
+        width: 100%;
+    }
+    .remark-card {
+        border-radius: 0.5rem;
+        border-left: 4px solid #ccc;
+        background: #f8f9fa;
+        padding: 0.75rem 1rem;
+        height: 100%;
+    }
+    #tb_job tbody tr {
+        cursor: pointer;
+    }
+    #tb_job tbody tr.row-selected {
+        background-color: #eef4fb !important;
+    }
+</style>
 
-                    <div class="col-2">
-                        <div class="form-group">
-                            <label class="form-label">สูตร</label>
+<div class="row g-3">
+    <div class="col-12">
+        @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="mdi mdi-check-all me-2"></i>
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        @elseif(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="mdi mdi-block-helper me-2"></i>
+            {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        @endif
+    </div>
+
+    <!-- ส่วนค้นหาและตารางเลือกสูตร -->
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <div>
+                        <h4 class="card-title mb-0 fw-bold text-dark">
+                            <i class="fas fa-balance-scale me-2 text-primary"></i>เปรียบเทียบผลทดลอง
+                        </h4>
+                        <small class="text-muted">ติ๊กเลือกผลทดลองที่ต้องการเปรียบเทียบ (สามารถเลือกสูตรเดียวกันคนละวันได้)</small>
+                    </div>
+                    <a href="{{ url('/analyze-formulas') }}" class="btn btn-info text-white shadow-sm">
+                        <i class="fas fa-chart-line me-1"></i> Analyze
+                    </a>
+                </div>
+
+                <!-- Filter Box -->
+                <form method="GET" action="{{ route('report.compareformulas') }}" class="filter-card p-3 mb-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-md-3">
+                            <label class="form-label fw-semibold small text-secondary mb-1">สูตร</label>
                             <select class="form-select" name="formula">
-                                <option value="">กรุณาเลือก</option>
+                                <option value="">-- ทั้งหมด --</option>
                                 @foreach ($group as $item)
                                     <option value="{{ $item->ms_formule_name }}"
                                         {{ request('formula') == $item->ms_formule_name ? 'selected' : '' }}>
@@ -35,862 +95,714 @@
                                 @endforeach
                             </select>
                         </div>
-                    </div>
 
-                    <div class="col-2">
-                        <div class="form-group">
-                            <label class="form-label">วันที่</label>
-                            <input class="form-control"
-                                type="date"
-                                name="date_from"
-                                value="{{ request('date_from') }}">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-semibold small text-secondary mb-1">ตั้งแต่วันที่</label>
+                            <input class="form-control" type="date" name="date_from" value="{{ request('date_from') }}">
                         </div>
-                    </div>
 
-                    <div class="col-2">
-                        <div class="form-group">
-                            <label class="form-label">ถึง</label>
-                            <input class="form-control"
-                                type="date"
-                                name="date_to"
-                                value="{{ request('date_to') }}">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label fw-semibold small text-secondary mb-1">ถึงวันที่</label>
+                            <input class="form-control" type="date" name="date_to" value="{{ request('date_to') }}">
                         </div>
-                    </div>
 
-                    <div class="col-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-danger w-100">
-                            ค้นหา
-                        </button>
-                    </div>
-                    <div class="col-2"></div>
-                    <div class="col-2 d-flex align-items-end">
-                        <a href="{{ url('/analyze-formulas') }}" class="btn btn-info" >
-                                <i class="fas fa-plus"> Analyze</i>
+                        <div class="col-12 col-md-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-danger flex-fill">
+                                <i class="fas fa-search me-1"></i> ค้นหา
+                            </button>
+                            <a href="{{ route('report.compareformulas') }}" class="btn btn-outline-secondary">
+                                ล้างค่า
                             </a>
-                    </div>
-                </div>
-            </form>
-            <br>
-            <div class="row">
-                <div class="col-12">
-                     <div class="table-responsive">
-                    <table id="tb_job" class="table table-bordered text-center table-sm">
-                        <thead>
-                            <tr>
-                                <th></th>
-                                <th style="min-width:70px;">วันที่</th>
-                                <th style="min-width:70px;">เลขที่สูตร</th>
-                                <th style="min-width:70px;">ชื่อสูตร</th>       
-                                <th>รายละเอียด</th>                              
-                                {{-- <th>Hardness (HRB)</th>
-                                <th>Shearing (mm²)</th>
-                                <th>Noise (dB)</th> --}}
-                                {{-- <th>RoadTest</th> --}}
-                                {{-- <th>Normal (µ)</th>
-                                <th>Hot (µ)</th>
-                                <th>Wear (10−7cm3/(N⋅m))</th> --}}
-                                {{-- <th>พิมพ์</th> --}}
-                            </tr>
-                        </thead> 
-                       <tbody>
-
-                            @foreach ($hd as $item)
-
-                            <tr class="main-row"
-                                data-formula="{{$item->FormulaNumber}}"
-                                data-hardness="{{$item->Hardness}}"
-                                data-shearing="{{$item->Shearing}}"
-                                data-noise="{{$item->Noise}}"
-                                data-normal="{{$item->Normal_Avg}}"
-                                data-hot="{{$item->Hot_Avg}}"
-                                data-wear="{{$item->Wear_Avg}}"
-                                data-testid="{{$item->TestID}}"
-                                data-remark="{{$item->Remarks}}">
-                                <td>
-                                    <input type="checkbox"
-                                        class="chkFormula"
-                                        value="{{$item->TestID}}">
-                                </td>
-
-                                <td>
-                                    {{ \Carbon\Carbon::parse($item->TestDate)->format('Y-m-d') }}
-                                </td>
-
-                                <td>{{$item->FormulaName}}</td>
-                                <td>{{$item->FormulaNumber}}</td>
-                                <td>{{$item->chemistry_hd_note}}</td>
-
-                                {{-- <td>{{number_format($item->Hardness,2)}}</td>
-                                <td>{{number_format($item->Shearing,2)}}</td>
-                                <td>{{number_format($item->Noise,2)}}</td>
-
-                                <td>{{number_format($item->Normal_Avg,2)}}</td>
-                                <td>{{number_format($item->Hot_Avg,2)}}</td>
-                                <td>{{number_format($item->Wear_Avg,2)}}</td> --}}
-                                {{-- <td>                                   
-                                    <a
-                                        href="{{ route('report.compareformulas.print',$item->TestID) }}"
-                                        target="_blank"
-                                        class="btn btn-sm btn-warning">
-
-                                        <i class="fas fa-print"></i>
-
-                                    </a>  
-                                </td> --}}
-                            </tr>
-
-
-                            @endforeach
-
-                            </tbody>
-                    </table>
-                </div>
-                </div>
-                <hr>
-                <div class="col-12">
-                    <h5>หมายเหตุ</h5>
-                    
-                    <div id="remarkContainer">
-
-                        <div class="text-muted">
-                            ยังไม่ได้เลือกสูตร
                         </div>
-
                     </div>
-                </div>
-                <div class="col-12">
-                     <div class="table-responsive">
-                    <table id="tb_result" class="table table-bordered table-sm text-center">
-                        <thead>
+                </form>
+
+                <!-- Table -->
+                <div class="table-responsive">
+                    <table id="tb_job" class="table table-hover table-bordered align-middle text-center table-sm w-100">
+                        <thead class="table-light">
                             <tr>
-                                <th>Metric</th>
+                                <th style="width: 45px;">เลือก</th>
+                                <th style="min-width: 95px;">วันที่</th>
+                                <th style="min-width: 90px;">เลขที่สูตร</th>
+                                <th style="min-width: 110px;">ชื่อสูตร</th>
+                                <th>รายละเอียด</th>
                             </tr>
                         </thead>
-
                         <tbody>
-                            <tr data-metric="hardness">
-                                <th>Hardness (HRB)</th>
+                            @foreach ($hd as $item)
+                            @php
+                                $testDateStr = \Carbon\Carbon::parse($item->TestDate)->format('Y-m-d');
+                            @endphp
+                            <tr class="main-row"
+                                data-testid="{{ $item->TestID }}"
+                                data-testdate="{{ $testDateStr }}"
+                                data-formulaname="{{ $item->FormulaName }}"
+                                data-formula="{{ $item->FormulaNumber }}"
+                                data-hardness="{{ $item->Hardness }}"
+                                data-shearing="{{ $item->Shearing }}"
+                                data-noise="{{ $item->Noise }}"
+                                data-normal="{{ $item->Normal_Avg }}"
+                                data-hot="{{ $item->Hot_Avg }}"
+                                data-wear="{{ $item->Wear_Avg }}"
+                                data-remark="{{ $item->Remarks }}">
+                                <td>
+                                    <input type="checkbox"
+                                        class="form-check-input chkFormula"
+                                        value="{{ $item->TestID }}">
+                                </td>
+                                <td>{{ $testDateStr }}</td>
+                                <td>{{ $item->FormulaName }}</td>
+                                <td class="fw-semibold">{{ $item->FormulaNumber }}</td>
+                                <td class="text-start">{{ $item->chemistry_hd_note }}</td>
                             </tr>
-
-                            <tr data-metric="shearing">
-                                <th>Shearing (mm²)</th>
-                            </tr>
-
-                            <tr data-metric="noise">
-                                <th>Noise (dB)</th>
-                            </tr>
-
-                            {{-- <tr data-metric="road">
-                                <th>RoadTest</th>
-                            </tr> --}}
-
-                            <tr data-metric="normal">
-                                <th>Normal (µ)</th>
-                            </tr>
-
-                            <tr data-metric="hot">
-                                <th>Hot (µ)</th>
-                            </tr>
-
-                            <tr data-metric="wear">
-                                <th>Wear (10−7cm3/(N⋅m))</th>
-                            </tr>
-
+                            @endforeach
                         </tbody>
                     </table>
-                </div> 
                 </div>
-                
             </div>
         </div>
     </div>
-    <div class="card">
-        <div class="card-body">
-            <h5>รายละเอียด</h5>        
-            <div class="row">
 
-                <div class="col-md-4">
-                    <h5>Hardness (HRB)</h5>
-                    <canvas id="chartHardness" height="120">
-                </canvas></div>
-                <div class="col-md-4">
-                    <h5>Shearing (mm²)</h5>
-                    <canvas id="chartShearing" height="120"></canvas>
+    <!-- ส่วนสรุปผลและหมายเหตุ -->
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="section-title mb-0">สรุปค่าเปรียบเทียบ & หมายเหตุ</div>
+                    <span id="selectedCountBadge" class="badge bg-secondary">เลือกแล้ว 0 รายการ</span>
                 </div>
 
-                <div class="col-md-4">
-                    <h5>Noise (dB)</h5>
-                    <canvas id="chartNoise" height="120"></canvas>
-                </div>
-               
-
-                <div class="col-md-4">
-                    <h5>Normal (µ)</h5>
-                    <canvas id="chartNormal" height="120"></canvas>
-                </div>
-                <div class="col-md-4">
-                    <h5>Hot (µ)</h5>
-                    <canvas id="chartHot" height="120"></canvas>
+                <!-- หมายเหตุ -->
+                <div class="mb-4">
+                    <div id="remarkContainer" class="row g-2">
+                        <div class="col-12">
+                            <div class="text-muted text-center py-3 border rounded bg-light">
+                                ยังไม่ได้เลือกสูตรเพื่อเปรียบเทียบ
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="col-md-4">
-                    <h5>Wear (10−7cm3/(N⋅m))</h5>
-                    <canvas id="chartWear" height="120"></canvas>
+                <!-- ตารางเปรียบเทียบ -->
+                <div class="table-responsive">
+                    <table id="tb_result" class="table table-bordered table-sm text-center align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-start" style="min-width: 190px;">Metric</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-metric="hardness">
+                                <th class="text-start bg-light">Hardness (HRB)</th>
+                            </tr>
+                            <tr data-metric="shearing">
+                                <th class="text-start bg-light">Shearing (mm²)</th>
+                            </tr>
+                            <tr data-metric="noise">
+                                <th class="text-start bg-light">Noise (dB)</th>
+                            </tr>
+                            <tr data-metric="normal">
+                                <th class="text-start bg-light">Normal (µ)</th>
+                            </tr>
+                            <tr data-metric="hot">
+                                <th class="text-start bg-light">Hot (µ)</th>
+                            </tr>
+                            <tr data-metric="wear">
+                                <th class="text-start bg-light">Wear (10⁻⁷cm³/(N⋅m))</th>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-                {{-- <div class="col-md-6">
-                    <h5>RoadTest</h5>
-                    <canvas id="chartRoad"></canvas>
-                </div>              --}}
             </div>
-            <div class="row g-1">
-                <!-- 100°C u -->
-                <div class="col-md-6">
-                    <canvas id="chartU100" height="180"></canvas>
-                </div>
-                 <!-- 150°C u -->
-                <div class="col-md-6">
-                    <canvas id="chartU150" height="180"></canvas>
-                </div>
-                 <!-- 100°C c -->
-                <div class="col-md-6">
-                    <canvas id="chartC100" height="180"></canvas>
-                </div>
-                <!-- 150°C c -->
-                <div class="col-md-6">
-                    <canvas id="chartC150" height="180"></canvas>
-                </div>
-                   <!-- 200°C u -->
-                <div class="col-md-6">
-                    <canvas id="chartU200" height="180"></canvas>
-                </div>
-                <!-- 250°C u -->
-                <div class="col-md-6">
-                    <canvas id="chartU250" height="180"></canvas>
-                </div>
-                <!-- 200°C c -->
-                <div class="col-md-6">
-                    <canvas id="chartC200" height="180"></canvas>
-                </div>
-                <!-- 250°C c -->
-                <div class="col-md-6">
-                    <canvas id="chartC250" height="180"></canvas>
-                </div>
-                <!-- 300°C u -->
-                <div class="col-md-6">
-                    <canvas id="chartU300" height="180"></canvas>
-                </div>
-                <!-- 350°C u -->
-                <div class="col-md-6">
-                    <canvas id="chartU350" height="180"></canvas>
-                </div>
-                <!-- 300°C c -->
-                <div class="col-md-6">
-                    <canvas id="chartC300" height="180"></canvas>
-                </div>
-                <!-- 350°C c -->
-                <div class="col-md-6">
-                    <canvas id="chartC350" height="180"></canvas>
-                </div>
+        </div>
+    </div>
 
-                <!-- FALL°C u -->
-                <div class="col-md-12">
-                    <canvas id="chartUfall" height="180"></canvas>
+    <!-- กราฟเส้น Brake Disc (vw_brakedisc_list) -->
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="section-title">กราฟรายละเอียด Brake Disc (Total Testing)</div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="metric-card">
+                            <h6 class="fw-bold text-center text-secondary mb-2">Total Testing</h6>
+                            <div class="chart-wrapper-lg"><canvas id="chartBdTotal"></canvas></div>
+                        </div>
+                    </div>
                 </div>
-                <!-- FALL°C c -->
-                <div class="col-md-12">
-                    <canvas id="chartCfall" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- กราฟแท่ง Summary Metrics -->
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="section-title">กราฟเปรียบเทียบค่าเฉลี่ย (Summary Metrics)</div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <div class="metric-card">
+                            <h6 class="fw-bold text-center text-secondary mb-2">Hardness (HRB)</h6>
+                            <div class="chart-wrapper"><canvas id="chartHardness"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="metric-card">
+                            <h6 class="fw-bold text-center text-secondary mb-2">Shearing (mm²)</h6>
+                            <div class="chart-wrapper"><canvas id="chartShearing"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="metric-card">
+                            <h6 class="fw-bold text-center text-secondary mb-2">Noise (dB)</h6>
+                            <div class="chart-wrapper"><canvas id="chartNoise"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="metric-card">
+                            <h6 class="fw-bold text-center text-secondary mb-2">Normal (µ)</h6>
+                            <div class="chart-wrapper"><canvas id="chartNormal"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="metric-card">
+                            <h6 class="fw-bold text-center text-secondary mb-2">Hot (µ)</h6>
+                            <div class="chart-wrapper"><canvas id="chartHot"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="metric-card">
+                            <h6 class="fw-bold text-center text-secondary mb-2">Wear (10⁻⁷cm³/(N⋅m))</h6>
+                            <div class="chart-wrapper"><canvas id="chartWear"></canvas></div>
+                        </div>
+                    </div>
                 </div>
-            </div> 
+            </div>
+        </div>
+    </div>
+
+    <!-- กราฟเส้น Friction -->
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div class="section-title">กราฟรายละเอียดความเสียดทานและอุณหภูมิ (Friction Details)</div>
+
+                <div class="row g-3">
+                    <!-- 100 & 150 -->
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartU100"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartU150"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartC100"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartC150"></canvas></div></div></div>
+
+                    <!-- 200 & 250 -->
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartU200"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartU250"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartC200"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartC250"></canvas></div></div></div>
+
+                    <!-- 300 & 350 -->
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartU300"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartU350"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartC300"></canvas></div></div></div>
+                    <div class="col-12 col-md-6"><div class="metric-card"><div class="chart-wrapper"><canvas id="chartC350"></canvas></div></div></div>
+
+                    <!-- FALL -->
+                    <div class="col-12"><div class="metric-card"><div class="chart-wrapper-lg"><canvas id="chartUfall"></canvas></div></div></div>
+                    <div class="col-12"><div class="metric-card"><div class="chart-wrapper-lg"><canvas id="chartCfall"></canvas></div></div></div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 @endsection
+
 @push('scriptjs')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 <script>
-$(document).ready(function() {
-    $('#tb_job').DataTable({
-        "pageLength": 30,
-        "lengthMenu": [
-            [10, 25, 50, -1],
-            [10, 25, 50, "All"]
-        ],
-            order: [[1, 'desc']], // เรียงวันที่ล่าสุดก่อน
-            dom: 'Bfrtip',
-            buttons: [
-                'copy', 'csv', 'excel', 'pdf', 'print'
-        ]
-    })
-});
 const palette = [
-    "#4e79a7",
-    "#f28e2b",
-    "#e15759",
-    "#76b7b2",
-    "#59a14f",
-    "#edc948",
-    "#b07aa1",
-    "#ff9da7",
-    "#9c755f",
-    "#bab0ac"
+    "#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f",
+    "#edc948", "#b07aa1", "#ff9da7", "#9c755f", "#bab0ac"
 ];
 
-let formulaColors = {};
+let testColors = {};
 let charts = {};
+let selectedOrder = [];
 
-function assignColors(){
-
-    formulaColors = {};
-
-    let i = 0;
-
-    $(".chkFormula:checked").each(function(){
-
-        let formula =
-            $(this)
-            .closest("tr")
-            .data("formula");
-
-        formulaColors[formula] =
-            palette[i % palette.length];
-
-        i++;
-
+$(document).ready(function() {
+    $('#tb_job').DataTable({
+        pageLength: 30,
+        lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
+        order: [[1, 'desc']],
+        dom: 'Bfrtip',
+        buttons: ['copy', 'csv', 'excel', 'pdf', 'print']
     });
 
+    // คลิกที่แถวเพื่อติ๊ก checkbox ได้สะดวกขึ้น
+    $('#tb_job tbody').on('click', 'tr.main-row', function(e) {
+        if ($(e.target).is('input[type="checkbox"], a, button, i')) return;
+        const chk = $(this).find('.chkFormula');
+        chk.prop('checked', !chk.prop('checked')).trigger('change');
+    });
+});
+
+function getRowMeta(testID) {
+    const row = $(`#tb_job tr[data-testid="${testID}"]`);
+    const formula = row.data('formula') ?? '-';
+    const testDate = row.data('testdate') ?? '';
+    return {
+        testID: String(testID),
+        formula: formula,
+        testDate: testDate,
+        label: `${formula} (#${testID})`,
+        subLabel: testDate ? `${testDate}` : '',
+        hardness: parseFloat(row.data('hardness')) || 0,
+        shearing: parseFloat(row.data('shearing')) || 0,
+        noise: parseFloat(row.data('noise')) || 0,
+        normal: parseFloat(row.data('normal')) || 0,
+        hot: parseFloat(row.data('hot')) || 0,
+        wear: parseFloat(row.data('wear')) || 0,
+        remark: row.data('remark') || '-'
+    };
 }
 
-function getColor(formula){
-
-    return formulaColors[formula] ?? "#999";
-
+function assignColors() {
+    testColors = {};
+    selectedOrder.forEach((testID, i) => {
+        testColors[testID] = palette[i % palette.length];
+    });
 }
 
-function darkenColor(hex, factor){
+function getColor(testID) {
+    return testColors[String(testID)] ?? "#999999";
+}
 
-    let r = parseInt(hex.substring(1,3),16);
-    let g = parseInt(hex.substring(3,5),16);
-    let b = parseInt(hex.substring(5,7),16);
+function darkenColor(hex, factor) {
+    let r = parseInt(hex.substring(1, 3), 16);
+    let g = parseInt(hex.substring(3, 5), 16);
+    let b = parseInt(hex.substring(5, 7), 16);
 
     r = Math.max(0, Math.floor(r * factor));
     g = Math.max(0, Math.floor(g * factor));
     b = Math.max(0, Math.floor(b * factor));
 
     return "#" +
-        r.toString(16).padStart(2,'0') +
-        g.toString(16).padStart(2,'0') +
-        b.toString(16).padStart(2,'0');
-
+        r.toString(16).padStart(2, '0') +
+        g.toString(16).padStart(2, '0') +
+        b.toString(16).padStart(2, '0');
 }
 
-function getSampleColor(formula,sample){
-
-    let base = getColor(formula);
-
-    if(sample==="N1") return base;
-
-    if(sample==="N2") return darkenColor(base,0.40);
-
-    if(sample==="N3") return darkenColor(base,0.70);
-
+function getSampleColor(testID, sample) {
+    const base = getColor(testID);
+    if (sample === "N1") return base;
+    if (sample === "N2") return darkenColor(base, 0.55);
+    if (sample === "N3") return darkenColor(base, 0.78);
     return base;
-
 }
 
-function buildCharts(){
-
-    let formulas = [];
-
-    $("#tb_result thead th[data-formula]").each(function(){
-
-        formulas.push($(this).text());
-
-    });
-
-  function getMetricDatasets(metric){
-
-    let datasets = [];
-
-    $("#tb_result thead th[data-formula]").each(function(){
-
-        let formula = $(this).text().trim();
-
-        let cell =
-            $("#tb_result tbody tr[data-metric='"+metric+"']")
-            .find("td[data-formula='"+formula+"']");
-
-        let value = parseFloat(cell.text());
-
-        let color = getColor(formula);
-
-        datasets.push({
-
-            label: formula,
-            data: [value],
-
-            backgroundColor: color,
-            borderColor: color,
-            borderWidth: 1
-
-        });
-
-    });
-
-    return datasets;
-
-}
-
-    createChart("chartHardness","Hardness",["Value"],getMetricDatasets("hardness"));
-    createChart("chartShearing","Shearing",["Value"],getMetricDatasets("shearing"));
-    createChart("chartNoise","Noise",["Value"],getMetricDatasets("noise"));
-    createChart("chartNormal","Normal",["Value"],getMetricDatasets("normal"));
-    createChart("chartHot","Hot",["Value"],getMetricDatasets("hot"));
-    createChart("chartWear","Wear",["Value"],getMetricDatasets("wear"));
-
-}
-
-function createChart(canvasId, label, labels, datasets) {
-
-    let ctx = document.getElementById(canvasId);
-
+function destroyChart(canvasId) {
     if (charts[canvasId]) {
         charts[canvasId].destroy();
+        delete charts[canvasId];
     }
-    charts[canvasId] = new Chart(ctx, {
-
-        type: 'bar',
-
-        data: {
-
-            labels: labels,
-            datasets: datasets
-
-        },
-
-        options: {
-
-            responsive: true,
-
-            plugins: {
-
-                legend: {
-
-                    position: 'top'
-
-                },
-
-                datalabels: {
-
-                    anchor: 'center',   // 👈 อยู่กลางแท่ง
-                    align: 'center',    // 👈 จัดกึ่งกลาง
-
-                    color: '#fff',      // 👈 สีตัวหนังสือ (ให้เห็นในแท่ง)
-                    font: {
-                        weight: 'bold'
-                    },
-
-                    formatter: function(value) {
-
-                        return value.toFixed(2);
-
-                    },
-
-                    font: {
-
-                        weight: 'bold'
-
-                    }
-
-                }
-
-            },
-
-            scales: {
-
-                y: {
-
-                    beginAtZero: true
-
-                }
-
-            }
-
-        },
-
-        plugins: [ChartDataLabels]
-
-    });
-
 }
 
-function addColumn(formula,data){
+function clearFrictionCharts() {
+    const ids = ['100', '150', '200', '250', '300', '350', 'fall'];
+    ids.forEach(id => {
+        destroyChart('chartU' + id);
+        destroyChart('chartC' + id);
+    });
+}
 
-    let color = getColor(formula);
+function clearBrakeDiscCharts() {
+    destroyChart('chartBdTotal');
+}
 
-    if($("#tb_result thead th[data-formula='"+formula+"']").length===0){
+// เมื่อมีการติ๊กหรือเอาออก
+$(document).on("change", ".chkFormula", async function() {
+    const testID = String($(this).val());
+    const row = $(this).closest("tr");
+
+    if ($(this).is(":checked")) {
+        if (!selectedOrder.includes(testID)) {
+            selectedOrder.push(testID);
+        }
+        row.addClass("row-selected");
+    } else {
+        selectedOrder = selectedOrder.filter(id => id !== testID);
+        row.removeClass("row-selected");
+    }
+
+    $("#selectedCountBadge").text(`เลือกแล้ว ${selectedOrder.length} รายการ`);
+
+    assignColors();
+    renderComparisonTable();
+    renderRemarks();
+    buildBarCharts();
+
+    if (selectedOrder.length === 0) {
+        clearFrictionCharts();
+        clearBrakeDiscCharts();
+        return;
+    }
+
+    await Promise.all([
+        renderFrictionCharts(),
+        renderBrakeDiscCharts()
+    ]);
+});
+
+function renderComparisonTable() {
+    $("#tb_result thead th[data-testid]").remove();
+    $("#tb_result tbody td[data-testid]").remove();
+
+    selectedOrder.forEach(testID => {
+        const meta = getRowMeta(testID);
+        const color = getColor(testID);
 
         $("#tb_result thead tr").append(`
-            <th data-formula="${formula}"
-                style="
-                    background:${color};
-                    color:white;
-                    border:2px solid ${color};
-                    font-weight:600">
-                ${formula}
+            <th data-testid="${testID}"
+                style="background:${color}; color:#fff; border-color:${color}; min-width:110px;">
+                <div>${meta.formula}</div>
+                <div style="font-size:0.75rem; font-weight:400; opacity:0.9;">#${meta.testID} | ${meta.subLabel}</div>
             </th>
         `);
 
-    }
-
-    appendCell("hardness", formula, data.hardness);
-    appendCell("shearing", formula, data.shearing);
-    appendCell("noise", formula, data.noise);
-    appendCell("normal", formula, data.normal);
-    appendCell("hot", formula, data.hot);
-    appendCell("wear", formula, data.wear);
-
+        appendCell("hardness", testID, meta.hardness);
+        appendCell("shearing", testID, meta.shearing);
+        appendCell("noise", testID, meta.noise);
+        appendCell("normal", testID, meta.normal);
+        appendCell("hot", testID, meta.hot);
+        appendCell("wear", testID, meta.wear);
+    });
 }
 
+function appendCell(metric, testID, value) {
+    $(`#tb_result tbody tr[data-metric="${metric}"]`).append(`
+        <td data-testid="${testID}" class="fw-semibold">
+            ${parseFloat(value).toFixed(2)}
+        </td>
+    `);
+}
 
-function appendCell(metric, formula, value) {
-
-    let row = $("#tb_result tbody tr[data-metric='"+metric+"']");
-
-    if (row.find("td[data-formula='"+formula+"']").length === 0) {
-
-        row.append(`
-            <td data-formula="${formula}">
-                ${parseFloat(value).toFixed(2)}
-            </td>
+function renderRemarks() {
+    if (selectedOrder.length === 0) {
+        $("#remarkContainer").html(`
+            <div class="col-12">
+                <div class="text-muted text-center py-3 border rounded bg-light">
+                    ยังไม่ได้เลือกสูตรเพื่อเปรียบเทียบ
+                </div>
+            </div>
         `);
-
+        return;
     }
 
-}
-
-
-function removeColumn(formula) {
-
-    $("#tb_result th[data-formula='"+formula+"']").remove();
-    $("#tb_result td[data-formula='"+formula+"']").remove();
-
-}
-
-$(document).on("change",".chkFormula",async function(){
-
-    assignColors();   // << เพิ่มตรงนี้
-
-    $("#tb_result thead th[data-formula]").remove();
-    $("#tb_result td[data-formula]").remove();
-
-    $(".chkFormula:checked").each(function(){
-
-        let row = $(this).closest("tr");
-
-        let formula = row.data("formula");
-
-        let data = {
-
-            hardness : row.data("hardness"),
-            shearing : row.data("shearing"),
-            noise : row.data("noise"),
-            normal : row.data("normal"),
-            hot : row.data("hot"),
-            wear : row.data("wear")
-
-        };
-
-        addColumn(formula,data);
-
+    let html = "";
+    selectedOrder.forEach(testID => {
+        const meta = getRowMeta(testID);
+        const color = getColor(testID);
+        html += `
+            <div class="col-12 col-md-4">
+                <div class="remark-card" style="border-left-color: ${color};">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold" style="color:${color};">${meta.formula}</span>
+                        <span class="badge bg-light text-dark border">#${meta.testID} (${meta.subLabel})</span>
+                    </div>
+                    <div class="text-muted small">${meta.remark}</div>
+                </div>
+            </div>
+        `;
     });
 
-    renderRemarks();   
-    buildCharts();
-
-    await renderFrictionCharts();
-
-});
-
-/* ===== load api ===== */
-
-function getSelectedTestID(){
-
-    let ids = [];
-
-    $('.chkFormula:checked').each(function(){
-
-        ids.push($(this).val());
-
-    });
-
-    return ids;
-
+    $("#remarkContainer").html(html);
 }
-async function loadFrictionChart(){
 
-    let ids = getSelectedTestID();
+function buildBarCharts() {
+    function getMetricDatasets(metric) {
+        return selectedOrder.map(testID => {
+            const meta = getRowMeta(testID);
+            const color = getColor(testID);
+            return {
+                label: meta.label,
+                data: [meta[metric]],
+                backgroundColor: color,
+                borderColor: color,
+                borderWidth: 1,
+                borderRadius: 4
+            };
+        });
+    }
 
-    if(ids.length===0) return null;
+    createBarChart("chartHardness", getMetricDatasets("hardness"));
+    createBarChart("chartShearing", getMetricDatasets("shearing"));
+    createBarChart("chartNoise", getMetricDatasets("noise"));
+    createBarChart("chartNormal", getMetricDatasets("normal"));
+    createBarChart("chartHot", getMetricDatasets("hot"));
+    createBarChart("chartWear", getMetricDatasets("wear"));
+}
+
+function createBarChart(canvasId, datasets) {
+    destroyChart(canvasId);
+    const ctx = document.getElementById(canvasId);
+
+    charts[canvasId] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ["Value"],
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                datalabels: {
+                    anchor: 'center',
+                    align: 'center',
+                    color: '#fff',
+                    font: { weight: 'bold', size: 11 },
+                    formatter: val => (val !== null && !isNaN(val)) ? Number(val).toFixed(2) : ''
+                }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        },
+        plugins: [ChartDataLabels]
+    });
+}
+
+async function loadFrictionChart() {
+    if (selectedOrder.length === 0) return null;
 
     return await $.ajax({
-
-        url:'/get-friction-chart',
-
-        type:'POST',
-
-        data:{
-            _token:'{{ csrf_token() }}',
-            testIDs:ids
+        url: '/get-friction-chart',
+        type: 'POST',
+        data: {
+            _token: '{{ csrf_token() }}',
+            testIDs: selectedOrder
         }
-
     });
-
 }
 
-/* ===== build dataset ===== */
+function buildDatasetsByTestID(dataObj, labelSuffix, labels) {
+    const datasets = [];
+    if (!dataObj) return datasets;
 
-function buildDatasetsByFormula(dataObj,labelSuffix,labels){
+    selectedOrder.forEach(testID => {
+        if (!dataObj[testID]) return;
 
-    let datasets = [];
-
-    Object.keys(dataObj).forEach(testID=>{
-
-        let formula =
-            $("tr[data-testid='"+testID+"']")
-            .data("formula");
-
-        Object.keys(dataObj[testID]).forEach(sampleSet=>{
-
-            let color =
-                getSampleColor(formula,sampleSet);
-
+        const meta = getRowMeta(testID);
+        Object.keys(dataObj[testID]).forEach(sampleSet => {
+            const color = getSampleColor(testID, sampleSet);
             datasets.push({
-
-                label:
-                    formula
-                    + " "
-                    + sampleSet
-                    + " "
-                    + labelSuffix,
-
-                data:
-                    dataObj[testID][sampleSet]
-                    .map((y,i)=>({
-
-                        x: labels[i],
-                        y: y
-
-                    })),
-
+                label: `${meta.formula} (#${testID}) ${sampleSet} ${labelSuffix}`,
+                data: dataObj[testID][sampleSet].map((y, i) => ({
+                    x: labels[i],
+                    y: y
+                })),
                 borderColor: color,
-
                 backgroundColor: color,
-
                 tension: 0.05,
-
-                borderWidth: 0.5,
-
+                borderWidth: 1.2,
                 pointRadius: 0
-
             });
-
         });
-
     });
 
     return datasets;
-
 }
 
+function createLineChart(canvasId, datasets, yMax, xMax = 500) {
+    destroyChart(canvasId);
+    const ctx = document.getElementById(canvasId);
 
-/* ===== create chart ===== */
+    charts[canvasId] = new Chart(ctx, {
+        type: 'line',
+        data: { datasets: datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'nearest',
+                axis: 'x',
+                intersect: false
+            },
+            plugins: {
+                legend: { position: 'top' }
+            },
+            scales: {
+                x: {
+                    type: 'linear',
+                    min: 0,
+                    max: xMax,
+                    ticks: { stepSize: 50 }
+                },
+                y: {
+                    min: 0,
+                    max: yMax
+                }
+            }
+        }
+    });
+}
 
-function createLineChart(canvasId, labels, datasets, yMax, xMax = 500){
-
-    if(charts[canvasId]){
-
-        charts[canvasId].destroy();
-
+async function renderFrictionCharts() {
+    const res = await loadFrictionChart();
+    if (!res) {
+        clearFrictionCharts();
+        return;
     }
 
-    charts[canvasId] = new Chart(
+    const temps = [100, 150, 200, 250, 300, 350, { key: 'Fall', id: 'fall' }];
 
-        document.getElementById(canvasId),
+    temps.forEach(t => {
+        const key = typeof t === 'object' ? t.key : t;
+        const id = typeof t === 'object' ? t.id : t;
 
-        {
-
-            type:'line',
-
-            data:{
-                datasets: datasets
-            },
-
-            options:{
-
-                responsive:true,
-
-                maintainAspectRatio:false,
-
-                plugins:{
-                    legend:{
-                        position:'top'
-                    }
-                },
-
-                scales:{
-
-                    x:{
-                        type:'linear',
-                        min:0,
-                        max:xMax,
-
-                        ticks:{
-                            stepSize:50
-                        }
-                    },
-
-                    y:{
-                        min:0,
-                        max:yMax
-                    }
-
-                }
-
-            }
-
+        if (!res[key]) {
+            destroyChart("chartU" + id);
+            destroyChart("chartC" + id);
+            return;
         }
 
-    );
-
-}
-
-/* ===== render ===== */
-
-async function renderFrictionCharts(){
-
-    let res = await loadFrictionChart();
-
-    if(!res) return;
-
-    const temps = [
-
-        100,
-        150,
-        200,
-        250,
-        300,
-        350,
-
-        {key:'Fall', id:'fall'}
-
-    ];
-
-    temps.forEach(t=>{
-
-        let key =
-            typeof t === 'object'
-            ? t.key
-            : t;
-
-        let id =
-            typeof t === 'object'
-            ? t.id
-            : t;
-
-        if(!res[key]) return;
-
-        let labels =
-            res[key].labels;
-
-        let xMax =
-            (id === 'fall')
-            ? 750
-            : 500;
+        const labels = res[key].labels ?? [];
+        const xMax = (id === 'fall') ? 750 : 500;
 
         createLineChart(
-
-            "chartU"+id,
-
-            labels,
-
-            buildDatasetsByFormula(
-
-                res[key].u,
-
-                key+"°C (u)",
-
-                labels
-
-            ),
-
+            "chartU" + id,
+            buildDatasetsByTestID(res[key].u, `${key}°C (u)`, labels),
             0.8,
-
             xMax
-
         );
 
         createLineChart(
-
-            "chartC"+id,
-
-            labels,
-
-            buildDatasetsByFormula(
-
-                res[key].c,
-
-                key+"°C (c)",
-
-                labels
-
-            ),
-
+            "chartC" + id,
+            buildDatasetsByTestID(res[key].c, `${key}°C (c)`, labels),
             400,
-
             xMax
-
         );
-
     });
-
 }
 
+async function loadBrakeDiscChart() {
+    if (selectedOrder.length === 0) return null;
 
-function renderRemarks(){
+    return await $.ajax({
+        url: '{{ route("report.brakedisc.chart") }}',
+        type: 'POST',
+        data: {
+            _token: '{{ csrf_token() }}',
+            testIDs: selectedOrder
+        }
+    });
+}
 
-    let html = "";
+function buildBrakeDiscDatasets(resObj, metricKey, titleLabel) {
+    if (!resObj) return { labels: [], datasets: [] };
 
-    $(".chkFormula:checked").each(function(){
+    const labels = [];
+    const values = [];
 
-        let row = $(this).closest("tr");
+    selectedOrder.forEach(testID => {
+        const item = resObj[testID] || resObj[String(testID)];
+        if (!item) return;
 
-        let formula = row.data("formula");
+        const meta = getRowMeta(testID);
+        const vals = item[metricKey] || [];
+        const calIds = item.labels || [];
 
-        let remark  = row.data("remark") ?? "-";
-
-        html += `
-            <div class="mb-2 p-2 border rounded">
-
-                <b>${formula}</b>
-
-                <div class="text-muted">
-
-                    ${remark}
-
-                </div>
-
-            </div>
-        `;
-
+        vals.forEach((y, idx) => {
+            const xLabel = vals.length > 1
+                ? `${meta.formula} (#${testID}) [${calIds[idx] ?? (idx + 1)}]`
+                : `${meta.formula} (#${testID})`;
+            labels.push(xLabel);
+            values.push(y);
+        });
     });
 
-    if(html===""){
-        html = '<div class="text-muted">ยังไม่ได้เลือกสูตร</div>';
+    return {
+        labels: labels,
+        datasets: [{
+            label: titleLabel,
+            data: values,
+            borderColor: '#4e79a7',
+            backgroundColor: '#4e79a7',
+            tension: 0.1,
+            borderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: false
+        }]
+    };
+}
+
+function createBrakeDiscLineChart(canvasId, chartData) {
+    destroyChart(canvasId);
+    const ctx = document.getElementById(canvasId);
+
+    charts[canvasId] = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.labels,
+            datasets: chartData.datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: {
+                padding: {
+                    top: 25
+                }
+            },
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            plugins: {
+                legend: { display: false },
+                datalabels: {
+                    anchor: 'end',
+                    align: 'top',
+                    offset: 4,
+                    color: '#343a40',
+                    font: {
+                        weight: 'bold',
+                        size: 11
+                    },
+                    formatter: function(value) {
+                        return (value !== null && !isNaN(value)) ? Number(value).toFixed(2) : '';
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    type: 'category',
+                    title: {
+                        display: true,
+                        text: 'Formula (TestID)'
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grace: '15%'
+                }
+            }
+        },
+        plugins: [ChartDataLabels]
+    });
+}
+
+async function renderBrakeDiscCharts() {
+    const res = await loadBrakeDiscChart();
+    if (!res) {
+        clearBrakeDiscCharts();
+        return;
     }
 
-    $("#remarkContainer").html(html);
-
+    createBrakeDiscLineChart('chartBdTotal', buildBrakeDiscDatasets(res, 'total_testing', 'Total Testing'));
 }
 </script>
 @endpush

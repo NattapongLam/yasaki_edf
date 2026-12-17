@@ -20,6 +20,8 @@ class ReportFormulaController extends Controller
     {
         $hd = DB::table('TestHeaders')
         ->leftjoin('chemistry_hd','TestHeaders.FormulaNumber','=','chemistry_hd.chemistry_hd_name')
+        ->where('chemistry_hd.chemistry_hd_flag',true)
+        ->where('chemistry_hd.chemistry_hd_type','<>','หยุดใช้งาน')
         ->get();
         $group = DB::table('ms_formule')->get();       
         return view('report.report-compareformulas', compact('hd','group'));
@@ -43,54 +45,50 @@ class ReportFormulaController extends Controller
             $query->whereDate('TestDate', '<=', $request->date_to);
         }
 
-        $hd = $query->orderBy('TestDate','desc')->get();
+        $hd = $query->orderBy('TestDate', 'desc')->get();
 
         $group = DB::table('ms_formule')
             ->orderBy('ms_formule_name')
             ->get();
 
-        return view('report.report-compareformulas',
-            compact('hd','group')
-        );
+        return view('report.report-compareformulas', compact('hd', 'group'));
     }
-    
+
     public function getFrictionChart(Request $request)
     {
         $ids = $request->testIDs ?? [];
 
+        if (empty($ids)) {
+            return response()->json([]);
+        }
+
         $rows = DB::table('TestFrictions')
-            ->whereIn('TestID',$ids)
-            ->whereIn('SampleSet',['N1','N2','N3'])
+            ->whereIn('TestID', $ids)
+            ->whereIn('SampleSet', ['N1', 'N2', 'N3'])
             ->orderBy('TestID')
             ->orderBy('SampleSet')
             ->orderBy('Listno')
             ->get();
 
-        $temps = [100,150,200,250,300,350,'Fall'];
-
+        $temps = [100, 150, 200, 250, 300, 350, 'Fall'];
         $result = [];
+        $grouped = $rows->groupBy(['TestID', 'SampleSet']);
 
-        foreach($temps as $t){
-
+        foreach ($temps as $t) {
             $keyU = "Friction{$t}_u";
             $keyC = "Friction{$t}_c";
 
-            foreach(
-                $rows->groupBy(['TestID','SampleSet'])
-                as $testID => $sampleGroups
-            ){
-
-                foreach($sampleGroups as $sampleSet => $items){
-
-                    $result[$t]['labels'] =
-                        $items->pluck('Listno');
+            foreach ($grouped as $testID => $sampleGroups) {
+                foreach ($sampleGroups as $sampleSet => $items) {
+                    if (!isset($result[$t]['labels'])) {
+                        $result[$t]['labels'] = $items->pluck('Listno')->values();
+                    }
 
                     $result[$t]['u'][$testID][$sampleSet] =
-                        $items->pluck($keyU)->map(fn($v)=>(float)$v);
+                        $items->pluck($keyU)->map(fn($v) => (float) $v)->values();
 
                     $result[$t]['c'][$testID][$sampleSet] =
-                        $items->pluck($keyC)->map(fn($v)=>(float)$v);
-
+                        $items->pluck($keyC)->map(fn($v) => (float) $v)->values();
                 }
             }
         }
@@ -98,6 +96,35 @@ class ReportFormulaController extends Controller
         return response()->json($result);
     }
 
+    public function getBrakeDiscChart(Request $request)
+    {
+        $ids = $request->testIDs ?? [];
+
+        if (empty($ids)) {
+            return response()->json([]);
+        }
+
+        $rows = DB::table('vw_brakedisc_list')
+            ->whereIn('TestID', $ids)
+            ->orderBy('TestID')
+            ->orderBy('calibration_lists_id')
+            ->get();
+
+        $grouped = $rows->groupBy('TestID');
+        $result = [];
+
+        foreach ($grouped as $testID => $items) {
+            $result[$testID] = [
+                'labels'         => $items->pluck('calibration_lists_id')->values(),
+                'before_testing' => $items->pluck('before_testing')->map(fn($v) => (float) $v)->values(),
+                'after_testing'  => $items->pluck('after_testing')->map(fn($v) => (float) $v)->values(),
+                'total_testing'  => $items->pluck('total_testing')->map(fn($v) => (float) $v)->values(),
+            ];
+        }
+
+        return response()->json($result);
+    }
+    
     public function PrintCompareFormula(Request $request, $id)
     {
         $hd = DB::table('TestHeaders')

@@ -262,6 +262,7 @@ Route::group([
 ],function(){
 Route::get('/compare-formulas' , [App\Http\Controllers\ReportFormulaController::class , 'CompareFormulas']);
 Route::post('/get-friction-chart',[App\Http\Controllers\ReportFormulaController::class,'getFrictionChart']);
+Route::post('/get-brakedisc-chart', [App\Http\Controllers\ReportFormulaController::class, 'getBrakeDiscChart'])->name('report.brakedisc.chart');
 Route::get('/report/compareformulas',[App\Http\Controllers\ReportFormulaController::class, 'GetCompareFormulas'])->name('report.compareformulas');
 });
 
